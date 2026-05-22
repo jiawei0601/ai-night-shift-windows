@@ -30,7 +30,7 @@ function Get-PluginMeta ($File, $Key) {
     if (-not (Test-Path $File)) { return $null }
     $content = Get-Content -Path $File -ErrorAction SilentlyContinue
     foreach ($line in $content) {
-        if ($line -match "^# PLUGIN_$Key:\s*(.*)") {
+        if ($line -match "^# PLUGIN_${Key}:\s*(.*)") {
             return $Matches[1].Trim()
         }
     }
@@ -44,7 +44,9 @@ if ($List) {
     foreach ($f in $enabledFiles) {
         $name = Get-PluginMeta -File $f.FullName -Key "NAME"
         $pluginPhase = Get-PluginMeta -File $f.FullName -Key "PHASE"
-        Write-Host "  [$($pluginPhase ? $pluginPhase : '?')] $($name ? $name : $f.BaseName) — $($f.FullName)"
+        $dispPhase = if ($pluginPhase) { $pluginPhase } else { '?' }
+        $dispName = if ($name) { $name } else { $f.BaseName }
+        Write-Host "  [$dispPhase] $dispName — $($f.FullName)"
     }
     Write-Host ""
     Write-Host "=== Available Examples ===" -ForegroundColor Yellow
@@ -52,7 +54,9 @@ if ($List) {
     foreach ($f in $exampleFiles) {
         $name = Get-PluginMeta -File $f.FullName -Key "NAME"
         $pluginPhase = Get-PluginMeta -File $f.FullName -Key "PHASE"
-        Write-Host "  [$($pluginPhase ? $pluginPhase : '?')] $($name ? $name : $f.BaseName) — $($f.Name)"
+        $dispPhase = if ($pluginPhase) { $pluginPhase } else { '?' }
+        $dispName = if ($name) { $name } else { $f.BaseName }
+        Write-Host "  [$dispPhase] $dispName — $($f.Name)"
     }
     Write-Host ""
     Write-Host "Enable a plugin: Copy-Item $($examplesDir)\plugin.ps1 $($enabledDir)\" -ForegroundColor Cyan
@@ -96,8 +100,8 @@ foreach ($pluginFile in $enabledPlugins) {
         Stop-Job $job
         Remove-Job $job
         $pluginErrors++
-        $errMsg = "[$(Get-Date -Format 'HH:mm:ss')] Plugin $name: TIMEOUT (300s)"
-        Log-Plugin "Plugin $name: TIMEOUT (300s)"
+        $errMsg = "[$(Get-Date -Format 'HH:mm:ss')] Plugin ${name}: TIMEOUT (300s)"
+        Log-Plugin "Plugin ${name}: TIMEOUT (300s)"
         Add-Content -Path $pluginLog -Value $errMsg -Encoding utf8
     } else {
         $output = Receive-Job $job -ErrorAction SilentlyContinue
@@ -108,10 +112,10 @@ foreach ($pluginFile in $enabledPlugins) {
         $output | Out-File -FilePath $pluginLog -Encoding utf8 -Force
         
         if ($state -eq "Completed") {
-            Log-Plugin "Plugin $name: OK"
+            Log-Plugin "Plugin ${name}: OK"
         } else {
             $pluginErrors++
-            Log-Plugin "Plugin $name: FAILED"
+            Log-Plugin "Plugin ${name}: FAILED"
         }
     }
 }

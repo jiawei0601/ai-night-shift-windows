@@ -7,6 +7,10 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path $MyInvocation.MyCommand.Path
 $env:NIGHT_SHIFT_DIR = if ($env:NIGHT_SHIFT_DIR) { $env:NIGHT_SHIFT_DIR } else { (Resolve-Path (Join-Path $ScriptDir "..")).Path }
 
+# Detect active PowerShell executable to avoid "pwsh.exe" not found on Windows PowerShell
+$PSExe = (Get-Process -Id $PID).Path
+
+
 # Load config if available
 $configFile = Join-Path $env:NIGHT_SHIFT_DIR "config.ps1"
 if (Test-Path $configFile) {
@@ -35,7 +39,7 @@ Log-Wrapper "Running pre-shift plugins..."
 try {
     $loaderPath = Join-Path $env:NIGHT_SHIFT_DIR "plugins/plugin_loader.ps1"
     if (Test-Path $loaderPath) {
-        pwsh.exe -NoProfile -File $loaderPath --phase pre | Out-String | ForEach-Object {
+        & $PSExe -NoProfile -File $loaderPath --phase pre | Out-String | ForEach-Object {
             Log-Wrapper $_
         }
     } else {
@@ -53,7 +57,7 @@ try {
     $runnerPath = Join-Path $env:NIGHT_SHIFT_DIR "claude-code/night_shift.ps1"
     # Forward all arguments using scriptblock execution or direct calling
     # In PowerShell, $args captures all undeclared parameters
-    pwsh.exe -NoProfile -File $runnerPath $args | Out-String | ForEach-Object {
+    & $PSExe -NoProfile -File $runnerPath $args | Out-String | ForEach-Object {
         Log-Wrapper $_
     }
 }
@@ -69,7 +73,7 @@ Log-Wrapper "Running post-shift plugins..."
 try {
     $loaderPath = Join-Path $env:NIGHT_SHIFT_DIR "plugins/plugin_loader.ps1"
     if (Test-Path $loaderPath) {
-        pwsh.exe -NoProfile -File $loaderPath --phase post | Out-String | ForEach-Object {
+        & $PSExe -NoProfile -File $loaderPath --phase post | Out-String | ForEach-Object {
             Log-Wrapper $_
         }
     }
